@@ -1157,11 +1157,12 @@ static int selinux_proc_get_sid(struct dentry *dentry,
 		/* each process gets a /proc/PID/ entry. Strip off the
 		 * PID part to get a valid selinux labeling.
 		 * e.g. /proc/1/net/rpc/nfs -> /net/rpc/nfs */
-		while (path[1] >= '0' && path[1] <= '9') {
+		while (!strcmp(dentry->d_sb->s_type->name, "proc") &&
+		       path[1] >= '0' && path[1] <= '9') {
 			path[1] = '/';
 			path++;
 		}
-		rc = security_genfs_sid("proc", path, tclass, sid);
+		rc = security_genfs_sid(dentry->d_sb->s_type->name, path, tclass, sid);
 	}
 	free_page((unsigned long)buffer);
 	return rc;
@@ -1328,7 +1329,8 @@ static int inode_doinit_with_dentry(struct inode *inode, struct dentry *opt_dent
 		/* Default to the fs superblock SID. */
 		isec->sid = sbsec->sid;
 
-		if ((sbsec->flags & SE_SBPROC) && !S_ISLNK(inode->i_mode)) {
+		if (((sbsec->flags & SE_SBPROC) && !S_ISLNK(inode->i_mode)) ||
+		    !strcmp(inode->i_sb->s_type->name, "sysfs")) {
 			/* We must have a dentry to determine the label on
 			 * procfs inodes */
 			if (opt_dentry)

@@ -1004,7 +1004,24 @@ static struct ctl_table kern_table[] = {
 	{ }
 };
 
+#if defined(CONFIG_ARM) && defined(CONFIG_MMU)
+extern int mmap_rnd_bits;
+static int mmap_rnd_bits_min = 8;
+static int mmap_rnd_bits_max = 16;
+#endif
+
 static struct ctl_table vm_table[] = {
+#if defined(CONFIG_ARM) && defined(CONFIG_MMU)
+	{
+		.procname	= "mmap_rnd_bits",
+		.data		= &mmap_rnd_bits,
+		.maxlen		= sizeof(mmap_rnd_bits),
+		.mode		= 0600,
+		.proc_handler	= proc_dointvec_minmax,
+		.extra1		= &mmap_rnd_bits_min,
+		.extra2		= &mmap_rnd_bits_max,
+	},
+#endif
 	{
 		.procname	= "overcommit_memory",
 		.data		= &sysctl_overcommit_memory,

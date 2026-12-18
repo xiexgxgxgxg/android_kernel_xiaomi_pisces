@@ -828,7 +828,7 @@ int nvmap_alloc_handle_id(struct nvmap_client *client,
 	trace_nvmap_alloc_handle_id(client, id, heap_mask, align, flags);
 	h->userflags = flags;
 	nr_page = ((h->size + PAGE_SIZE - 1) >> PAGE_SHIFT);
-	pr_info("pisces: nvmap alloc size=%zu heap_mask=%x flags=%x align=%zu\n",
+	pr_debug("pisces: nvmap alloc size=%zu heap_mask=%x flags=%x align=%zu\n",
 		h->size, heap_mask, flags, (size_t)align);
 	h->secure = !!(flags & NVMAP_HANDLE_SECURE);
 	h->flags = (flags & NVMAP_HANDLE_CACHE_FLAG);
@@ -892,7 +892,7 @@ int nvmap_alloc_handle_id(struct nvmap_client *client,
 
 out:
 	err = (h->alloc) ? 0 : err;
-	pr_info("pisces: nvmap alloc ret=%d size=%zu heap_mask=%x\n", err, h->size, heap_mask);
+	pr_debug("pisces: nvmap alloc ret=%d size=%zu heap_mask=%x\n", err, h->size, heap_mask);
 	nvmap_handle_put(h);
 	return err;
 }

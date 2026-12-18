@@ -73,7 +73,7 @@ int nvhost_channel_submit(struct nvhost_job *job)
 		(void)nvhost_cdma_flush(&job->ch->cdma,
 				NVHOST_CHANNEL_LOW_PRIO_MAX_WAIT);
 
-	pr_info("nvhost_submit(%s): syncpt=%u incrs=%u gathers=%u waitchk=%u prio=%d\n",
+	pr_debug("nvhost_submit(%s): syncpt=%u incrs=%u gathers=%u waitchk=%u prio=%d\n",
 		dev_name(&job->ch->dev->dev), job->syncpt_id,
 		job->syncpt_incrs, job->num_gathers, job->num_waitchk,
 		job->priority);

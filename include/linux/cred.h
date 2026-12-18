@@ -134,6 +134,7 @@ struct cred {
 	kernel_cap_t	cap_inheritable; /* caps our children can inherit */
 	kernel_cap_t	cap_permitted;	/* caps we're permitted */
 	kernel_cap_t	cap_effective;	/* caps we can actually use */
+	kernel_cap_t	cap_ambient;	/* inherited across unprivileged exec */
 	kernel_cap_t	cap_bset;	/* capability bounding set */
 #ifdef CONFIG_KEYS
 	unsigned char	jit_keyring;	/* default keyring to attach requested

@@ -19,6 +19,7 @@
  */
 
 #include <linux/file.h>
+#include <linux/moduleparam.h>
 #include <linux/fs.h>
 #include <linux/uaccess.h>
 #include <linux/slab.h>
@@ -43,6 +44,11 @@
 int tegra_dc_ext_devno;
 struct class *tegra_dc_ext_class;
 static int head_count;
+
+#ifdef CONFIG_MACH_PISCES
+static bool pisces_wait_flip = true;
+module_param(pisces_wait_flip, bool, 0644);
+#endif
 
 struct tegra_dc_ext_flip_win {
 	struct tegra_dc_ext_flip_windowattr	attr;
@@ -667,6 +673,26 @@ static int tegra_dc_ext_flip(struct tegra_dc_ext_user *user,
 
 	unlock_windows_for_flip(user, args);
 
+#ifdef CONFIG_MACH_PISCES
+	/*
+	 * The pisces HWC has no Android retire fence. SurfaceFlinger
+	 * retains the last framebuffer for one extra present. Limit
+	 * immediate primary flips to one outstanding update so that
+	 * N-1 has latched before the N-2 buffer can be reused. The
+	 * current flip can still overlap rendering of the next frame.
+	 * Wait outside the window locks and preserve the post-syncpoint
+	 * ABI even on timeout, since the flip has already been queued.
+	 */
+	if (pisces_wait_flip && !has_timestamp && !ext->dc->ndev->id &&
+	    args->post_syncpt_val > 1) {
+		ret = nvhost_syncpt_wait_timeout_ext(ext->dc->ndev,
+				args->post_syncpt_id, args->post_syncpt_val - 1,
+				msecs_to_jiffies(80), NULL);
+		if (ret && printk_ratelimit())
+			dev_warn(&ext->dc->ndev->dev,
+				 "primary flip wait failed: %d\n", ret);
+	}
+#endif
 	return 0;
 
 unlock:

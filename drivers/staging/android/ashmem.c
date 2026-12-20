@@ -228,7 +228,12 @@ static ssize_t ashmem_read(struct file *file, char __user *buf,
 		goto out;
 	}
 
+	/* The open ashmem file pins its backing file until ashmem_release.
+	 * Reading into userspace can fault just like copying a name.
+	 */
+	mutex_unlock(&ashmem_mutex);
 	ret = asma->file->f_op->read(asma->file, buf, len, pos);
+	mutex_lock(&ashmem_mutex);
 	if (ret < 0)
 		goto out;
 
@@ -400,53 +405,38 @@ out:
 	return ret;
 }
 
+/*
+ * mmap enters ashmem_mmap with mmap_sem held. Faulting on a userspace
+ * name with ashmem_mutex held would take the two locks in reverse order.
+ */
 static int set_name(struct ashmem_area *asma, void __user *name)
 {
+	char buf[ASHMEM_NAME_LEN];
 	int ret = 0;
 
+	if (strncpy_from_user(buf, name, sizeof(buf)) < 0)
+		return -EFAULT;
+	buf[sizeof(buf) - 1] = '\0';
+
 	mutex_lock(&ashmem_mutex);
-
-	/* cannot change an existing mapping's name */
-	if (unlikely(asma->file)) {
+	if (unlikely(asma->file))
 		ret = -EINVAL;
-		goto out;
-	}
-
-	if (unlikely(copy_from_user(asma->name + ASHMEM_NAME_PREFIX_LEN,
-				    name, ASHMEM_NAME_LEN)))
-		ret = -EFAULT;
-	asma->name[ASHMEM_FULL_NAME_LEN-1] = '\0';
-
-out:
+	else
+		strlcpy(asma->name + ASHMEM_NAME_PREFIX_LEN, buf, sizeof(buf));
 	mutex_unlock(&ashmem_mutex);
-
 	return ret;
 }
 
 static int get_name(struct ashmem_area *asma, void __user *name)
 {
-	int ret = 0;
+	char buf[ASHMEM_NAME_LEN];
+	const char *src = asma->name + ASHMEM_NAME_PREFIX_LEN;
 
 	mutex_lock(&ashmem_mutex);
-	if (asma->name[ASHMEM_NAME_PREFIX_LEN] != '\0') {
-		size_t len;
-
-		/*
-		 * Copying only `len', instead of ASHMEM_NAME_LEN, bytes
-		 * prevents us from revealing one user's stack to another.
-		 */
-		len = strlen(asma->name + ASHMEM_NAME_PREFIX_LEN) + 1;
-		if (unlikely(copy_to_user(name,
-				asma->name + ASHMEM_NAME_PREFIX_LEN, len)))
-			ret = -EFAULT;
-	} else {
-		if (unlikely(copy_to_user(name, ASHMEM_NAME_DEF,
-					  sizeof(ASHMEM_NAME_DEF))))
-			ret = -EFAULT;
-	}
+	strlcpy(buf, *src ? src : ASHMEM_NAME_DEF, sizeof(buf));
 	mutex_unlock(&ashmem_mutex);
 
-	return ret;
+	return copy_to_user(name, buf, strlen(buf) + 1) ? -EFAULT : 0;
 }
 
 /*

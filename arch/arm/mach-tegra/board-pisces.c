@@ -2020,7 +2020,9 @@ static const char * const pluto_dt_board_compat[] = {
 	NULL
 };
 
-MACHINE_START(PISCES, "pisces")
+/* Keep the product codename in Android properties.  The kernel's machine
+ * string is consumed by /proc/cpuinfo and should identify the actual SoC. */
+MACHINE_START(PISCES, "NVIDIA Tegra 4")
 	.atag_offset	= 0x100,
 	.soc		= &tegra_soc_desc,
 	.map_io		= tegra_map_common_io,

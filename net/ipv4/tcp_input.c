@@ -5400,6 +5400,8 @@ int tcp_rcv_established(struct sock *sk, struct sk_buff *skb,
 {
 	struct tcp_sock *tp = tcp_sk(sk);
 
+	tp->segs_in += max_t(u32, 1, skb_shinfo(skb)->gso_segs);
+
 	/*
 	 *	Header prediction.
 	 *	The code loosely follows the one in the famous
@@ -5895,6 +5897,8 @@ int tcp_rcv_state_process(struct sock *sk, struct sk_buff *skb,
 	struct inet_connection_sock *icsk = inet_csk(sk);
 	int queued = 0;
 
+	if (sk->sk_state != TCP_LISTEN)
+		tp->segs_in += max_t(u32, 1, skb_shinfo(skb)->gso_segs);
 	tp->rx_opt.saw_tstamp = 0;
 
 	switch (sk->sk_state) {

@@ -1383,6 +1383,22 @@ static nodemask_t cpuset_attach_nodemask_from;
 static nodemask_t cpuset_attach_nodemask_to;
 
 /* Called by cgroups to determine if a cpuset is usable; cgroup_mutex held */
+/* Android's system_server moves app threads between foreground and
+ * background cpusets. Keep the generic owner check and require the
+ * scheduler capability in the target's namespace for cross-uid moves.
+ * cpuset_can_attach still checks security_task_setscheduler per task.
+ */
+static int cpuset_allow_attach(struct cgroup *cgrp, struct cgroup_taskset *tset)
+{
+	struct task_struct *task;
+
+	cgroup_taskset_for_each(task, NULL, tset) {
+		if (!ns_capable(task_user_ns(task), CAP_SYS_NICE))
+			return -EACCES;
+	}
+	return 0;
+}
+
 static int cpuset_can_attach(struct cgroup *cgrp, struct cgroup_taskset *tset)
 {
 	struct cpuset *cs = cgroup_cs(cgrp);
@@ -1896,6 +1912,7 @@ struct cgroup_subsys cpuset_subsys = {
 	.name = "cpuset",
 	.create = cpuset_create,
 	.destroy = cpuset_destroy,
+	.allow_attach = cpuset_allow_attach,
 	.can_attach = cpuset_can_attach,
 	.attach = cpuset_attach,
 	.populate = cpuset_populate,

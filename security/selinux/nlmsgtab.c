@@ -16,6 +16,7 @@
 #include <linux/if.h>
 #include <linux/netfilter_ipv4/ip_queue.h>
 #include <linux/inet_diag.h>
+#include <linux/sock_diag.h>
 #include <linux/xfrm.h>
 #include <linux/audit.h>
 
@@ -78,6 +79,7 @@ static struct nlmsg_perm nlmsg_firewall_perms[] =
 
 static struct nlmsg_perm nlmsg_tcpdiag_perms[] =
 {
+	{ SOCK_DIAG_BY_FAMILY,	NETLINK_TCPDIAG_SOCKET__NLMSG_READ },
 	{ TCPDIAG_GETSOCK,	NETLINK_TCPDIAG_SOCKET__NLMSG_READ },
 	{ DCCPDIAG_GETSOCK,	NETLINK_TCPDIAG_SOCKET__NLMSG_READ },
 };

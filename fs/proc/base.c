@@ -534,7 +534,8 @@ static int proc_fd_access_allowed(struct inode *inode)
 	 */
 	task = get_proc_task(inode);
 	if (task) {
-		allowed = ptrace_may_access(task, PTRACE_MODE_READ);
+		allowed = same_thread_group(current, task) ||
+			ptrace_may_access(task, PTRACE_MODE_READ);
 		put_task_struct(task);
 	}
 	return allowed;
@@ -572,6 +573,11 @@ static bool has_pid_permissions(struct pid_namespace *pid,
 				 struct task_struct *task,
 				 int hide_pid_min)
 {
+	/* /proc/self resolves to the thread group leader, even for a
+	 * non-dumpable process doing lookups on a worker thread.
+	 */
+	if (same_thread_group(current, task))
+		return true;
 	if (pid->hide_pid < hide_pid_min)
 		return true;
 	if (in_group_p(pid->pid_gid))
@@ -2377,7 +2383,8 @@ static int proc_fd_permission(struct inode *inode, int mask)
 	int rv = generic_permission(inode, mask);
 	if (rv == 0)
 		return 0;
-	if (task_pid(current) == proc_pid(inode))
+	if (task_pid(current) == proc_pid(inode) ||
+	    task_tgid(current) == proc_pid(inode))
 		rv = 0;
 	return rv;
 }

@@ -72,10 +72,13 @@ static void notify_netlink_uevent(const char *label, struct idletimer_tg *timer)
 {
 	char label_msg[NLMSG_MAX_SIZE];
 	char state_msg[NLMSG_MAX_SIZE];
-	char *envp[] = { label_msg, state_msg, NULL };
+	char time_msg[40];
+	struct timespec now;
+	/* Android netd requires INTERFACE. Legacy timers have no per-UID data. */
+	char *envp[] = { label_msg, state_msg, time_msg, "UID=-1", NULL };
 	int res;
 
-	res = snprintf(label_msg, NLMSG_MAX_SIZE, "LABEL=%s",
+	res = snprintf(label_msg, NLMSG_MAX_SIZE, "INTERFACE=%s",
 		       label);
 	if (NLMSG_MAX_SIZE <= res) {
 		pr_err("message too long (%d)", res);
@@ -88,6 +91,9 @@ static void notify_netlink_uevent(const char *label, struct idletimer_tg *timer)
 		return;
 	}
 	pr_debug("putting nlmsg: <%s> <%s>\n", label_msg, state_msg);
+	get_monotonic_boottime(&now);
+	snprintf(time_msg, sizeof(time_msg), "TIME_NS=%lld",
+		 (long long)timespec_to_ns(&now));
 	kobject_uevent_env(idletimer_tg_kobj, KOBJ_CHANGE, envp);
 	return;
 

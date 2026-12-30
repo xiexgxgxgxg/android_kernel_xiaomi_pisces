@@ -187,13 +187,15 @@ static unsigned int depl_calc(struct depl_driver *drv)
 
 	capacity = depl_psy_capacity(drv);
 	ocv = drv->get_ocv(drv, capacity);
-	if (capacity >= 100 || ocv >= drv->pdata->vcharge)
+	/* A full pack can still be thermally current-limited. */
+	ibat_tbat = depl_ibat(drv, depl_psy_temp(drv));
+	if ((capacity >= 100 || ocv >= drv->pdata->vcharge) &&
+	    ibat_tbat >= drv->pdata->ibat_nom)
 		return 0;
 
 	rbat = depl_rbat(drv, capacity);
 
 	ibat_pos = depl_ibat_possible(drv, ocv, rbat);
-	ibat_tbat = depl_ibat(drv, depl_psy_temp(drv));
 	ibat_lcm = min(ibat_pos, ibat_tbat);
 
 	pbat_lcm = depl_pbat(ocv, ibat_lcm, rbat);

@@ -961,11 +961,21 @@ static unsigned int pluto_psydepl_states[] = {
 	500, 400, 300, 200, 100, 0
 };
 
-/* Temperature in deci-celcius */
+/*
+ * Battery temperature (deci-C) to discharge budget (mA). At 20 C a
+ * 2.3 A unlock transient sagged VBAT to 3.24 V and tripped VSYS_MON.
+ * Reserve headroom before display, CPU and audio ramp up together.
+ * The EDP core applies a further 130% gain to its share of the budget.
+ * This table does not program the charger or the PMIC trip point.
+ */
 static struct psy_depletion_ibat_lut pluto_ibat_lut[] = {
 	{  700,  500 },
 	{  600, 3500 },
-	{    0, 3500 },
+	{  320, 3500 },
+	{  280, 2350 },
+	{  250, 1650 },
+	{  220, 1350 },
+	{    0, 1000 },
 	{ -300,  500 }
 };
 

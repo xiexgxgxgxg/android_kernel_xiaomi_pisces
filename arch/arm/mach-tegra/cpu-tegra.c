@@ -34,6 +34,8 @@
 #include <linux/suspend.h>
 #include <linux/debugfs.h>
 #include <linux/cpu.h>
+#include <linux/pm_qos.h>
+#include <linux/workqueue.h>
 
 
 #include <mach/clk.h>
@@ -652,6 +654,9 @@ int tegra_cpu_set_speed_cap_locked(unsigned int *speed_cap)
 	new_speed = edp_governor_speed(new_speed);
 	new_speed = user_cap_speed(new_speed);
 	new_speed = volt_cap_speed(new_speed);
+	/* System EDP publishes a shared CPU ceiling in kHz. */
+	new_speed = min_t(unsigned int, new_speed,
+			  pm_qos_request(PM_QOS_CPU_FREQ_MAX) ?: UINT_MAX);
 	if (speed_cap)
 		*speed_cap = new_speed;
 
@@ -670,6 +675,26 @@ int tegra_cpu_set_speed_cap(unsigned int *speed_cap)
 	return ret;
 }
 
+
+/* EDP changes its vote under core_lock, including on CPU hotplug.
+ * Re-evaluate the latest vote outside the notifier's lock context.
+ */
+static void tegra_qos_workfn(struct work_struct *work)
+{
+	tegra_cpu_set_speed_cap(NULL);
+}
+static DECLARE_WORK(tegra_qos_work, tegra_qos_workfn);
+
+static int tegra_qos_notify(struct notifier_block *nb, unsigned long limit,
+			    void *data)
+{
+	schedule_work(&tegra_qos_work);
+	return NOTIFY_OK;
+}
+
+static struct notifier_block tegra_qos_nb = {
+	.notifier_call = tegra_qos_notify,
+};
 
 int tegra_suspended_target(unsigned int target_freq)
 {
@@ -875,11 +900,22 @@ static int __init tegra_cpufreq_init(void)
 	if (ret)
 		return ret;
 
-	return cpufreq_register_driver(&tegra_cpufreq_driver);
+	ret = cpufreq_register_driver(&tegra_cpufreq_driver);
+	if (ret)
+		return ret;
+
+	ret = pm_qos_add_notifier(PM_QOS_CPU_FREQ_MAX, &tegra_qos_nb);
+	if (ret)
+		cpufreq_unregister_driver(&tegra_cpufreq_driver);
+	else
+		schedule_work(&tegra_qos_work);
+	return ret;
 }
 
 static void __exit tegra_cpufreq_exit(void)
 {
+	pm_qos_remove_notifier(PM_QOS_CPU_FREQ_MAX, &tegra_qos_nb);
+	cancel_work_sync(&tegra_qos_work);
 	tegra_throttle_exit();
 	tegra_cpu_edp_exit();
 	tegra_auto_hotplug_exit();

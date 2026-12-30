@@ -417,7 +417,10 @@ static int max17042_get_property(struct power_supply *psy,
 		val->intval = ret * 1000 / 2;
 		break;
 	case POWER_SUPPLY_PROP_CHARGE_COUNTER:
-		ret = max17042_read_reg(chip->client, MAX17042_QH);
+		/* Android needs remaining uAh. QH is a wrapping accumulator,
+		 * not remaining charge. RepCap uses the same units as FullCAP.
+		 */
+		ret = max17042_read_reg(chip->client, MAX17042_RepCap);
 		if (ret < 0)
 			return ret;
 

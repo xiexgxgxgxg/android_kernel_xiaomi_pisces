@@ -296,6 +296,9 @@ static int max77665_charger_get_property(struct power_supply *psy,
 		break;
 	case POWER_SUPPLY_PROP_CURRENT_MAX:
 		ret = max77665_get_max_input_current(charger, &val->intval);
+		/* power_supply uses uA, the hardware helper uses mA. */
+		if (!ret)
+			val->intval *= 1000;
 		break;
 	default:
 		return -EINVAL;

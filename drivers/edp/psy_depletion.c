@@ -172,7 +172,7 @@ static s64 depl_pbat(s64 ocv, s64 ibat, s64 rbat)
 	return pbat;
 }
 
-static unsigned int depl_calc(struct depl_driver *drv)
+static unsigned int depl_calc(struct depl_driver *drv, unsigned int *interval)
 {
 	unsigned int capacity;
 	s64 ocv;
@@ -189,6 +189,8 @@ static unsigned int depl_calc(struct depl_driver *drv)
 	ocv = drv->get_ocv(drv, capacity);
 	/* A full pack can still be thermally current-limited. */
 	ibat_tbat = depl_ibat(drv, depl_psy_temp(drv));
+	if (ibat_tbat < drv->pdata->ibat_nom && drv->pdata->derated_interval_ms)
+		*interval = drv->pdata->derated_interval_ms;
 	if ((capacity >= 100 || ocv >= drv->pdata->vcharge) &&
 	    ibat_tbat >= drv->pdata->ibat_nom)
 		return 0;
@@ -222,11 +224,12 @@ static void depl_update(struct work_struct *work)
 	struct depl_driver *drv;
 	struct edp_client *c;
 	unsigned int depl;
+	unsigned int interval = DEPL_INTERVAL;
 	unsigned int i;
 
 	drv = container_of(work, struct depl_driver, work.work);
 	c = &drv->client;
-	depl = depl_calc(drv);
+	depl = depl_calc(drv, &interval);
 
 	i = c->num_states - 1;
 	while (i && c->states[i] < depl)
@@ -235,7 +238,7 @@ static void depl_update(struct work_struct *work)
 	edp_update_client_request(c, i, NULL);
 
 	schedule_delayed_work(to_delayed_work(work),
-			msecs_to_jiffies(DEPL_INTERVAL));
+			msecs_to_jiffies(interval));
 }
 
 /* Nothing to do */

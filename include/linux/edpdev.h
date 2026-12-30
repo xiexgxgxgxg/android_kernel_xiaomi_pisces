@@ -66,6 +66,8 @@ struct psy_depletion_platform_data {
 	struct psy_depletion_ibat_lut *ibat_lut;
 	struct psy_depletion_rbat_lut *rbat_lut;
 	struct psy_depletion_ocv_lut *ocv_lut;
+	/* Optional polling interval while the temperature limits discharge. */
+	unsigned int derated_interval_ms;
 };
 
 #endif

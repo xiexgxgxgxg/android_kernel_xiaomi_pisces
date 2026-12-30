@@ -972,8 +972,8 @@ static struct psy_depletion_ibat_lut pluto_ibat_lut[] = {
 	{  700,  500 },
 	{  600, 3500 },
 	{  320, 3500 },
-	{  280, 2350 },
-	{  250, 1650 },
+	{  280, 2450 },
+	{  250, 1750 },
 	{  220, 1350 },
 	{    0, 1000 },
 	{ -300,  500 }
@@ -1011,6 +1011,8 @@ static struct psy_depletion_platform_data pluto_psydepl_pdata = {
 	.vsys_min = 2900000,
 	.vcharge = 4350000,
 	.ibat_nom = 3500,
+	/* Track warming during use without waking a suspended device. */
+	.derated_interval_ms = 10000,
 	.ibat_lut = pluto_ibat_lut,
 	.ocv_lut = pluto_ocv_lut,
 	.rbat_lut = pluto_rbat_lut

@@ -24,6 +24,7 @@
 #include <linux/err.h>
 #include <linux/mmc/host.h>
 #include <linux/wl12xx.h>
+#include <linux/jhash.h>
 
 #include <asm/mach-types.h>
 #include <mach/irqs.h>
@@ -36,6 +37,7 @@
 #include "board.h"
 #include "board-pisces.h"
 #include "dvfs.h"
+#include "fuse.h"
 
 #define PLUTO_WLAN_PWR	TEGRA_GPIO_PCC5
 #define PLUTO_WLAN_WOW	TEGRA_GPIO_PU5
@@ -57,7 +59,31 @@ static int pluto_wifi_reset(int on);
 static int pluto_wifi_power(int on);
 static int pluto_wifi_set_carddetect(int val);
 
+/*
+ * The BCM43341 NVRAM template has the same placeholder on every phone.
+ * Give DHD a stable, locally administered unicast address before the
+ * first association. Mix both halves so no raw fuse fields go on air.
+ * An explicit bcmdhd.mac override still takes priority in DHD.
+ */
+static int pisces_wifi_get_mac_addr(unsigned char *addr)
+{
+	u64 uid = tegra_chip_uid();
+	u32 lo = lower_32_bits(uid);
+	u32 hi = upper_32_bits(uid);
+	u32 a = jhash_2words(lo, hi, 0x70697363);
+	u32 b = jhash_2words(lo, hi, 0x776c616e);
+
+	addr[0] = (a & 0xfc) | 0x02;
+	addr[1] = a >> 8;
+	addr[2] = a >> 16;
+	addr[3] = a >> 24;
+	addr[4] = b;
+	addr[5] = b >> 8;
+	return 0;
+}
+
 static struct wifi_platform_data pluto_wifi_control = {
+	.get_mac_addr	= pisces_wifi_get_mac_addr,
 	.set_power	= pluto_wifi_power,
 	.set_reset	= pluto_wifi_reset,
 	.set_carddetect	= pluto_wifi_set_carddetect,

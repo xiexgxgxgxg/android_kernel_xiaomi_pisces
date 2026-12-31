@@ -915,7 +915,10 @@ static void palmas_clk32k_init(struct palmas *palmas,
 static irqreturn_t palmas_vsysmon_irq(int irq, void *data)
 {
 	struct palmas *palmas = data;
+	struct palmas_platform_data *pdata = dev_get_platdata(palmas->dev);
 
+	if (pdata && pdata->vsys_mon_notify)
+		pdata->vsys_mon_notify();
 	dev_info(palmas->dev, "VSYS_MON interrupt occur\n");
 	return IRQ_HANDLED;
 }

@@ -275,6 +275,7 @@ struct palmas_platform_data {
 	int poweron_lpk;
 
 	int vsys_mon_threshold;
+	void (*vsys_mon_notify)(void);
 };
 
 /* Define the palmas IRQ numbers */

@@ -32,6 +32,7 @@
 #include <mach/io_dpd.h>
 #include <linux/regulator/fixed.h>
 #include <linux/mfd/palmas.h>
+#include <linux/pm_qos.h>
 #include <linux/regulator/machine.h>
 #include <linux/irq.h>
 #include <linux/edp.h>
@@ -642,6 +643,14 @@ static struct palmas_extcon_platform_data palmas_extcon_pdata = {
 	.enable_id_pin_detection = false,
 };
 
+static struct pm_qos_request pisces_vsys_limit;
+
+/* Threaded PMIC IRQ. Hold through the recovery edge and repeated dips. */
+static void pisces_vsys_notify(void)
+{
+	pm_qos_update_request_timeout(&pisces_vsys_limit, 816000, 30000000);
+}
+
 static struct palmas_platform_data palmas_pdata = {
 	.gpio_base = PALMAS_TEGRA_GPIO_BASE,
 	.irq_base = PALMAS_TEGRA_IRQ_BASE,
@@ -657,6 +666,7 @@ static struct palmas_platform_data palmas_pdata = {
 	.watchdog_timer_initial_period = 1,	/* 1s */
 	.long_press_delay = PALMAS_LONG_PRESS_KEY_TIME_8SECONDS,
 	.vsys_mon_threshold = 2950,
+	.vsys_mon_notify = pisces_vsys_notify,
 };
 
 static struct i2c_board_info palma_device[] = {
@@ -700,6 +710,8 @@ int __init pluto_regulator_init(void)
 	}
 
 	platform_device_register(&pluto_pda_power_device);
+	pm_qos_add_request(&pisces_vsys_limit, PM_QOS_CPU_FREQ_MAX,
+			   PM_QOS_DEFAULT_VALUE);
 	i2c_register_board_info(4, palma_device, ARRAY_SIZE(palma_device));
 
 	return 0;

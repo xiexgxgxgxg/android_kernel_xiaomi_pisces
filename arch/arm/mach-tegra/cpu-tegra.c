@@ -605,13 +605,31 @@ unsigned long tegra_cpu_lowest_speed(void) {
 unsigned long tegra_cpu_highest_speed(void) {
 	unsigned long policy_max = ULONG_MAX;
 	unsigned long rate = 0;
+#ifdef CONFIG_MACH_PISCES
+	unsigned int busy = 0;
+#endif
 	int i;
 
 	for_each_online_cpu(i) {
+#ifdef CONFIG_MACH_PISCES
+		if (target_cpu_speed[i] >= 1020000)
+			busy++;
+#endif
 		if (force_policy_max)
 			policy_max = min(policy_max, policy_max_speed[i]);
 		rate = max(rate, target_cpu_speed[i]);
 	}
+#ifdef CONFIG_MACH_PISCES
+	/*
+	 * The A15s share a rail. Reserve transient headroom before a
+	 * multi-core step, even if the pack is warm and reports full.
+	 * Leave single-thread boost and lower EDP/thermal caps intact.
+	 */
+	if (busy >= 3)
+		rate = min(rate, 1020000UL);
+	else if (busy == 2)
+		rate = min(rate, 1224000UL);
+#endif
 	rate = min(rate, policy_max);
 	return rate;
 }

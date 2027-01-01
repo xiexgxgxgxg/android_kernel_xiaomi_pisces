@@ -1,12 +1,12 @@
-# pisces kernel (3.4.113 merged)
+# 小米 3 TD 内核合并记录（Android 9 阶段）
 
-Xiaomi Mi 3 TD（pisces，NVIDIA Tegra 4 / T114）内核，供 LineageOS 16.0 使用。
+> 本文保留早期移植时的功能状态和测试记录。当前 Android 11 的编译方式、SELinux 策略版本和调频说明见 [README.md](README.md)。
 
 ## 分支
 
 | 分支 | 说明 |
 |---|---|
-| `lineage-16.0-113` | **当前**：3.4.35 厂家树 + 上游 3.4.113 stable 合并 + Android 9 backport |
+| `lineage-16.0-113` | 当时的开发分支，3.4.35 厂家树 + 上游 3.4.113 stable 合并 + Android 9 backport |
 | `pisces-kk-oss` | 小米开源原始 3.4.35（基线） |
 
 ## 合并策略（3.4.35 → 3.4.113）
@@ -24,7 +24,7 @@ Xiaomi Mi 3 TD（pisces，NVIDIA Tegra 4 / T114）内核，供 LineageOS 16.0 �
 | `getrandom(2)` | ✅ | ARM `__NR 384`，阻塞实现 |
 | `memfd_create(2)` | ✅ | ARM `__NR 385`，tmpfs 后端（无 sealing） |
 | seccomp `SECCOMP_MODE_FILTER` | ✅ | 自带 classic BPF 解释器，用 `task_pt_regs()` 取寄存器，未改汇编入口 |
-| SELinux policy 30 | ❌ | 3.4 内核只认到 26；运行期需跳过策略加载或 backport |
+| SELinux policy 30 | ❌ | 早期内核最高支持版本 26。当前 lineage-18.1 已支持版本 29。 |
 | `mmap_rnd_bits` | ⚠️ | 无该 sysctl，init 需跳过（TWRP 树已验证跳过方案） |
 
 ## 编译（独立）
